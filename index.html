@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JS Lab — Интерактивно помагало за DOM манипулации</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ПЪРВОНАЧАЛНА СТРАНИЦА: ВХОД И РЕГИСТРАЦИЯ -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="logo">JS</div>
+        <div>
+          <h1>JS Lab — DOM Манипулации</h1>
+          <p class="subtitle">Вход и регистрация за ученици и преподаватели</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tabLogin" class="auth-tab active" type="button">Вход</button>
+        <button id="tabRegister" class="auth-tab" type="button">Регистрация</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label>Потребителско име или имейл
+          <input type="text" id="loginIdentifier" required placeholder="напр. ivan.petrov или teacher@school.bg" />
+        </label>
+        <label>Парола
+          <input type="password" id="loginPassword" required placeholder="Въведи парола" />
+        </label>
+        <div id="loginError" class="auth-error hidden"></div>
+        <button type="submit" class="btn primary full-width">Вход в приложението</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <label>Име и фамилия
+          <input type="text" id="regName" required placeholder="напр. Мария Георгиева" />
+        </label>
+        <label>Потребителско име
+          <input type="text" id="regUsername" required placeholder="напр. maria.g" />
+        </label>
+        <label>Имейл
+          <input type="email" id="regEmail" required placeholder="maria@school.bg" />
+        </label>
+        <label>Роля
+          <select id="regRole" required>
+            <option value="student">Ученик</option>
+            <option value="teacher">Преподавател</option>
+          </select>
+        </label>
+        <label>Парола (мин. 6 символа)
+          <input type="password" id="regPassword" minlength="6" required placeholder="Създай парола" />
+        </label>
+        <div id="registerError" class="auth-error hidden"></div>
+        <button type="submit" class="btn primary full-width">Създай профил</button>
+      </form>
+
+      <div class="auth-demo">
+        <p class="muted">Бърз тестов достъп (демо акаунти):</p>
+        <div class="demo-buttons">
+          <button type="button" id="demoStudentBtn" class="btn small secondary">Демо Ученик</button>
+          <button type="button" id="demoTeacherBtn" class="btn small secondary">Демо Преподавател</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ОСНОВНО ПРИЛОЖЕНИЕ (видимо след успешен вход) -->
+  <div id="appShell" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">JS</div>
+        <div>
+          <h1>JS Lab — DOM Манипулации</h1>
+          <p class="subtitle">Интерактивно помагало по презентацията „Document Object Model (DOM)“</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Основна навигация">
+        <button class="nav-btn active" data-view="theory">Теми и теория</button>
+        <button class="nav-btn" data-view="workspace">Работна среда</button>
+        <button class="nav-btn" data-view="catalog">Каталог и прогрес</button>
+      </nav>
+
+      <div class="role-area">
+        <span id="profileBadge" class="badge">Профил</span>
+        <button id="logoutBtn" class="btn small secondary" type="button">Изход</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 1. ТЕМИ И ТЕОРИЯ -->
+      <section id="view-theory" class="view active">
+        <div class="section-header">
+          <h2>Теоретична подготовка преди задачите</h2>
+          <p>Прегледай кратките бележки и примери от презентацията за всяка тема, преди да преминеш към практическата задача.</p>
+        </div>
+        <div id="theoryGrid" class="theory-grid"></div>
+      </section>
+
+      <!-- 2. РАБОТНА СРЕДА -->
+      <section id="view-workspace" class="view">
+        <div class="workspace-toolbar">
+          <div class="task-selector-wrap">
+            <label for="taskSelect">Задача:</label>
+            <select id="taskSelect"></select>
+            <span id="taskStatusBadge" class="badge">Незапочната</span>
+          </div>
+
+          <div class="toolbar-actions">
+            <button id="toggleTheoryBtn" class="btn secondary">Прочети теорията</button>
+            <button id="blitzBtn" class="btn warning">Блиц-режим (30 сек)</button>
+            <button id="showSolutionBtn" class="btn secondary teacher-only hidden">Покажи решението</button>
+            <button id="resetTaskBtn" class="btn secondary">Нулирай</button>
+            <button id="runTestsBtn" class="btn primary">Изпълни и провери</button>
+          </div>
+        </div>
+
+        <div id="blitzBanner" class="blitz-banner hidden">
+          <span>⚡ Блиц-режим активен! Оставащо време: <strong id="blitzTimer">30</strong> сек.</span>
+          <button id="stopBlitzBtn" class="btn small secondary">Спри таймера</button>
+        </div>
+
+        <div id="inlineTheoryPanel" class="inline-theory hidden"></div>
+
+        <div class="workspace-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3 id="taskTitle">Заглавие на задачата</h3>
+              <span id="taskMeta" class="badge"></span>
+            </div>
+            <p id="taskDescription" class="task-desc"></p>
+
+            <details class="hint-box">
+              <summary>Покажи подсказка</summary>
+              <p id="taskHint"></p>
+            </details>
+
+            <details class="html-template-box">
+              <summary>Виж началния HTML шаблон</summary>
+              <pre><code id="taskHtmlPreview"></code></pre>
+            </details>
+
+            <div class="editor-header">
+              <span>JavaScript редактор</span>
+              <small>Поддържа Tab за отстъп • Изолирано изпълнение</small>
+            </div>
+            <div class="editor-wrap">
+              <pre id="lineNumbers" class="line-numbers" aria-hidden="true">1</pre>
+              <textarea id="codeEditor" spellcheck="false" aria-label="JavaScript код"></textarea>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Визуализация на живо (Sandboxed iframe)</h3>
+              <span class="badge success-outline">Изолирана среда</span>
+            </div>
+
+            <iframe id="sandboxFrame" class="sandbox-frame" sandbox="allow-scripts" title="Преглед на DOM задачата"></iframe>
+
+            <div class="results-tabs">
+              <button class="tab-btn active" data-tab="tests">Автоматични тестове</button>
+              <button class="tab-btn" data-tab="console">Конзола</button>
+              <button class="tab-btn" data-tab="mutations">DOM промени</button>
+            </div>
+
+            <div id="tab-tests" class="tab-content active">
+              <div id="testResults" class="results-list">
+                <p class="muted">Натисни „Изпълни и провери“, за да видиш резултатите от тестовете.</p>
+              </div>
+            </div>
+
+            <div id="tab-console" class="tab-content">
+              <div id="consoleOutput" class="console-box">
+                <p class="muted">Конзолният изход ще се появи тук.</p>
+              </div>
+            </div>
+
+            <div id="tab-mutations" class="tab-content">
+              <div id="mutationLog" class="results-list">
+                <p class="muted">MutationObserver проследява добавени, премахнати и променени елементи.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. КАТАЛОГ И ПРОГРЕС -->
+      <section id="view-catalog" class="view">
+        <div class="catalog-top">
+          <div class="stats-row">
+            <div class="stat-card">
+              <span class="stat-label">Общо задачи</span>
+              <strong id="statTotal">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Решени</span>
+              <strong id="statSolved">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Успеваемост</span>
+              <strong id="statPercent">0%</strong>
+            </div>
+          </div>
+
+          <div class="filters-row">
+            <input id="searchInput" type="search" placeholder="Търси задача по име или тема..." />
+            <select id="statusFilter">
+              <option value="all">Всички статуси</option>
+              <option value="solved">Решени</option>
+              <option value="unsolved">Нерешени</option>
+            </select>
+            <button id="openAddTaskBtn" class="btn primary teacher-only hidden">+ Нова задача</button>
+            <button id="resetProgressBtn" class="btn secondary">Изчисти напредъка</button>
+          </div>
+        </div>
+
+        <div id="catalogList" class="catalog-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Модален прозорец за добавяне/редакция на задача (Преподавател) -->
+  <div id="taskModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Добави / редактирай задача</h3>
+        <button id="closeModalBtn" class="btn small secondary">✕</button>
+      </div>
+      <form id="taskForm" class="modal-form">
+        <input type="hidden" id="editTaskId" />
+        <label>Заглавие
+          <input type="text" id="formTitle" required />
+        </label>
+        <label>Тема
+          <select id="formTopicId" required></select>
+        </label>
+        <label>Трудност
+          <select id="formDifficulty">
+            <option value="Лесна">Лесна</option>
+            <option value="Средна">Средна</option>
+            <option value="Трудна">Трудна</option>
+          </select>
+        </label>
+        <label>Условие
+          <textarea id="formDescription" rows="3" required></textarea>
+        </label>
+        <label>Подсказка
+          <input type="text" id="formHint" />
+        </label>
+        <label>Начален HTML
+          <textarea id="formHtml" rows="4" required></textarea>
+        </label>
+        <label>Стартов JavaScript код
+          <textarea id="formStarterCode" rows="4" required></textarea>
+        </label>
+        <label>Примерно решение
+          <textarea id="formSolution" rows="4"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="cancelModalBtn" class="btn secondary">Отказ</button>
+          <button type="submit" class="btn primary">Запази задачата</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sandbox.js"></script>
+  <script src="js/blitz.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/teacher.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
